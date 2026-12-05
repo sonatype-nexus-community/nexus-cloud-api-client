@@ -1,0 +1,116 @@
+name: Tag Release
+
+# This workflow creates a version tag when a spec-sync PR is merged to main.
+# It runs on workflow_run (after the PR merge) rather than pushing the tag
+# directly from sync-spec, because tags pushed with GITHUB_TOKEN do not
+# trigger other workflows (like release.yaml).
+#
+# Alternative approaches considered:
+# 1. workflow_call from sync-spec - would require refactoring sync-spec to be reusable
+# 2. PAT secret for pushing tags - adds a secret management burden
+# 3. repository_dispatch - requires more setup
+#
+# workflow_run is the simplest option requiring no additional secrets, but it
+# does introduce a small gap between PR merge and tag creation.
+
+on:
+    workflow_run:
+        workflows: ['Build']
+        types: [completed]
+        branches: ['main']
+
+jobs:
+    tag-release:
+        name: Create Release Tag
+        runs-on: ubuntu-latest
+        # Only run if the Build workflow succeeded (i.e., after merge of a successful PR)
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+
+        permissions:
+            contents: write
+            pull-requests: read
+            actions: write
+
+        steps:
+            - name: Checkout the commit that was built
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ github.event.workflow_run.head_sha }}
+                  fetch-depth: 0
+
+            - name: Check if merged PR has spec-sync label
+              id: check
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REPO: ${{ github.repository }}
+                  HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+              run: |
+                  # Find the PR(s) associated with the exact commit that was built on main
+                  PR_DATA=$(gh api "repos/${REPO}/commits/${HEAD_SHA}/pulls" --jq '[.[] | select(.merged_at != null) | {number, title, labels}]' 2>/dev/null || echo "[]")
+
+                  if [ "$PR_DATA" = "[]" ] || [ -z "$PR_DATA" ]; then
+                      echo "No merged PR found for ${HEAD_SHA}"
+                      echo "should_tag=false" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+
+                  # Check if the PR has the spec-sync label
+                  HAS_SPEC_SYNC=$(echo "$PR_DATA" | jq -r '.[0].labels // [] | map(.name) | contains(["spec-sync"])')
+                  PR_NUMBER=$(echo "$PR_DATA" | jq -r '.[0].number')
+                  PR_TITLE=$(echo "$PR_DATA" | jq -r '.[0].title')
+
+                  echo "PR #$PR_NUMBER: $PR_TITLE"
+                  echo "Has spec-sync label: $HAS_SPEC_SYNC"
+
+                  if [ "$HAS_SPEC_SYNC" = "true" ]; then
+                      echo "should_tag=true" >> "$GITHUB_OUTPUT"
+                      echo "pr_number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "should_tag=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Read VERSION
+              if: steps.check.outputs.should_tag == 'true'
+              id: version
+              run: |
+                  VERSION=$(cat VERSION)
+                  echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+                  echo "Version from file: ${VERSION}"
+
+            - name: Check if tag already exists
+              if: steps.check.outputs.should_tag == 'true'
+              id: tag_check
+              run: |
+                  TAG="v${{ steps.version.outputs.version }}"
+                  if git tag -l | grep -q "^${TAG}$"; then
+                      echo "::warning::Tag ${TAG} already exists, skipping"
+                      echo "exists=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "exists=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Create and push tag
+              if: steps.check.outputs.should_tag == 'true' && steps.tag_check.outputs.exists != 'true'
+              run: |
+                  TAG="v${{ steps.version.outputs.version }}"
+                  git config user.name "GitHub Actions"
+                  git config user.email "<>"
+
+                  # Create annotated tag
+                  git tag -a "${TAG}" -m "Release ${TAG} from merged PR #${{ steps.check.outputs.pr_number }}"
+
+                  # Tags pushed with GITHUB_TOKEN do not trigger other workflows, so release.yaml
+                  # is started explicitly in the next step.
+                  git push origin "${TAG}"
+
+                  echo "Created and pushed tag: ${TAG}"
+
+            - name: Trigger release workflow manually
+              if: steps.check.outputs.should_tag == 'true' && steps.tag_check.outputs.exists != 'true'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  # Since GITHUB_TOKEN-pushed tags don't trigger workflows, we need to
+                  # manually trigger the release workflow via workflow_dispatch
+                  gh workflow run release.yaml --ref "v${{ steps.version.outputs.version }}"
+                  echo "Triggered release.yaml for v${{ steps.version.outputs.version }}"
