@@ -31,6 +31,9 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
+                  # A token other than GITHUB_TOKEN is needed so the PR opened below triggers the Build checks
+                  # (events caused by GITHUB_TOKEN do not start workflows). Falls back to GITHUB_TOKEN if unset.
+                  token: ${{ secrets.SPEC_SYNC_TOKEN || github.token }}
 
             - name: Set up Python
               uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -114,12 +117,9 @@ jobs:
                   git config user.name "GitHub Actions"
                   git config user.email "<>"
 
-                  # Check if sync branch exists
-                  if git show-ref --verify --quiet "refs/remotes/origin/${{ env.SYNC_BRANCH }}"; then
-                      git checkout "${{ env.SYNC_BRANCH }}"
-                  else
-                      git checkout -b "${{ env.SYNC_BRANCH }}"
-                  fi
+                  # Always rebuild the sync branch from the current main plus this run's changes;
+                  # any earlier state of the branch is superseded (it is force-pushed below)
+                  git checkout -B "${{ env.SYNC_BRANCH }}"
 
                   git add spec/ VERSION
                   git commit -m "sync: Cloud spec update to ${{ steps.new_spec.outputs.version }} (${{ steps.classify.outputs.classification }})
@@ -133,7 +133,7 @@ jobs:
             - name: Create or update PR
               if: steps.check.outputs.changed == 'true'
               env:
-                  GH_TOKEN: ${{ github.token }}
+                  GH_TOKEN: ${{ secrets.SPEC_SYNC_TOKEN || github.token }}
               run: |
                   # Build PR body from classifier report
                   {
@@ -162,7 +162,7 @@ jobs:
                       echo ""
                       echo "- [ ] Review spec/ diff for unexpected changes"
                       echo "- [ ] Confirm all CI checks pass"
-                      echo "- [ ] If the classification is **breaking**, manually verify the changes and update .generation if needed"
+                      echo "- [ ] If the classification is **breaking**, manually verify the changes before merging"
                       echo ""
                       echo "---"
                       echo ""
