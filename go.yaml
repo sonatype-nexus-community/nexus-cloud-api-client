@@ -1,0 +1,9 @@
+'!include': 'common.yaml'
+outputDir: /local/out/go
+generatorName: go
+gitRepoId: nexus-cloud-api-client-go
+additionalProperties:
+  goImportAlias: sonatypecloud
+  isGoSubmodule: false
+  packageName: nexuscloud
+  disallowAdditionalPropertiesIfNotPresent: false

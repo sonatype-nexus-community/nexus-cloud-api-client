@@ -2,28 +2,31 @@
 
 It's great you're here and reading this guide, because we need volunteers to help keep this project active and alive for the greater benefit of everyone!
 
+## Table of Contents
+
 - [Engaging with this project](#engaging-with-this-project)
-- [Develpoment Guidelines](#develpoment-guidelines)
+- [Development Guidelines](#development-guidelines)
   - [Coding Conventions](#coding-conventions)
+- [Development Setup](#development-setup)
 - [Testing](#testing)
 - [Submitting Contributions](#submitting-contributions)
+- [How Spec-Sync PRs are Reviewed](#how-spec-sync-prs-are-reviewed)
+- [Releasing](#releasing)
 
 ## Engaging with this project
 
-TODO: Add links below to your repo's GitHub Issues and Discussions pages.
-
 Here are some important resources:
-- [GitHub Issues](#) - a place for bugs to be raised and feature requests made
-- [GitHub Discussions](#) - a place to discuss ideas or real-world usage
+
+- [GitHub Issues](https://github.com/sonatype-nexus-community/nexus-cloud-api-client/issues) - a place for bugs to be raised and feature requests made
+- [GitHub Discussions](https://github.com/sonatype-nexus-community/nexus-cloud-api-client/discussions) - a place to discuss ideas or real-world usage
 
 ## Development Guidelines
 
-*TODO: Explain in detail what development standards must be adhered to when contributions are made.*
+This repository produces generated API clients from Sonatype Nexus Repository Cloud's OpenAPI specification. Development focuses on:
 
-*You might include:*
-- Testing requirements
-- Explanation of PR Checks
-- What to expect from a PR reviewer/approver (such as expected time to response)
+1. **Spec synchronization**: Keeping the local spec in sync with Cloud's weekly deployments.
+2. **Patch maintenance**: Updating `update-spec.py` when Cloud's spec requires transformations for clean generation.
+3. **Pipeline reliability**: Ensuring generation, verification, and release workflows run smoothly.
 
 ### Coding Conventions
 
@@ -33,25 +36,149 @@ Here are some important resources:
   Here are some notes we found helpful in configuring a local environment to automatically sign git commits:
     - [GPG commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification#gpg-commit-signature-verification)
     - [Telling Git about your GPG key](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key#telling-git-about-your-gpg-key)
-    
-- TODO: Explain code style, convention & quality standards (and any associated checks that will be run)
+
+- Python code follows standard PEP 8 style. The project uses `poetry-core` for dependency management.
+
+## Development Setup
+
+### Prerequisites
+
+- Python 3.10+ with `venv`
+- Docker (for openapi-generator)
+- Make (optional, for convenience targets)
+
+### Setup
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/sonatype-nexus-community/nexus-cloud-api-client.git
+   cd nexus-cloud-api-client
+   ```
+
+2. Create and activate a virtual environment:
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   ```
+
+3. Install dependencies:
+   ```bash
+   pip install poetry-core
+   pip install -e .
+   ```
+
+### Available Make Targets
+
+Run `make <target>` from the repository root:
+
+| Target | Description |
+|--------|-------------|
+| `spec` | Fetch Cloud spec and run `update-spec.py` to produce `spec/openapi.yaml` |
+| `generate` | Run openapi-generator to produce the Go client in `out/go/` |
+| `verify` | Run verification tests against the generated client |
+| `all` | Run `spec`, `generate`, and `verify` in sequence |
+| `clean` | Remove generated outputs (`out/`, `spec/openapi.yaml`) |
+| `bump-minor` | Increment MINOR version in `VERSION` file (for breaking spec changes) |
+| `bump-patch` | Increment PATCH version in `VERSION` file (for additive spec changes and pipeline fixes) |
+
+### Manual Generation
+
+Without Make, you can run:
+
+```bash
+python update-spec.py https://se-demos.repo.sonatype.app
+docker run --rm -v "$(PWD):/local" openapitools/openapi-generator-cli batch --clean /local/go.yaml
+```
 
 ## Testing
 
-*TODO: Explain in detail:*
+The repository includes verification tests that:
 
-- How to run tests, including dependencies that might need installing or configuring
-- Environmental configuration that may be required
-- Consideration when writing tests (i.e. don't depend on *X*)
+1. **Build the generated client**: `go build ./...` in the output directory.
+2. **Run unit tests**: `go test ./test/` exercises decoding against Cloud-shaped fixtures.
+3. **Validate spec compliance**: The `verify/` directory contains golden fixtures for key response shapes.
 
-*You might wish to break this out into different sub-sections if you have, for example, unit tests and integration tests with differing requirements.*
+When writing tests:
 
+- Do not depend on a live Cloud instance. Use recorded fixtures from `verify/fixtures/`.
+- Add new fixtures when Cloud introduces schema changes.
+- Test both Cloud and on-prem shaped responses for intersection properties.
+
+PR checks run the `build` workflow, which includes generation, build, and test steps.
 
 ## Submitting Contributions
 
 Please send Pull Requests that:
-1. Have a singluar purpose, and that is backed by one or more GitHub Issues in this project
-2. Are clear
-3. Have appropriate test coverage for the Pull Requests purpose
-4. Meet our Code Style Convention (see [above](#develpoment-guidelines))
-5. Sign off your commits to show that you agree to publish your changes under the current terms and licenses of the project, and to indicate agreement with [Developer Certificate of Origin (DCO)](https://developercertificate.org/).
+
+1. Have a singular purpose, backed by one or more GitHub Issues in this project.
+2. Are clear and include appropriate test coverage.
+3. Meet our code style conventions (see above).
+4. Sign off your commits to show that you agree to publish your changes under the current terms and licenses of the project, and to indicate agreement with [Developer Certificate of Origin (DCO)](https://developercertificate.org/).
+
+## How Spec-Sync PRs are Reviewed
+
+The weekly spec-sync workflow opens a PR when Cloud's spec changes. Reviewers should classify the change:
+
+### Additive Changes (Merge)
+
+- New operations, schemas, or properties.
+- New optional fields on existing schemas.
+- New enum values.
+- Documentation updates.
+
+These are generally safe to merge. The PATCH version will be bumped automatically.
+
+### Breaking Changes (Review Carefully)
+
+- Removed operations or schemas.
+- Changed types on existing properties.
+- Changed required status (optional -> required).
+- Changed operation signatures.
+
+Breaking changes require:
+
+1. A decision on whether to proceed (coordinated with downstream consumers like `terraform-provider-sonatyperepo`).
+2. Clear documentation in CHANGELOG.md.
+3. Potential advance notice in GitHub Discussions.
+
+### PR Review Checklist
+
+- [ ] `update-spec.py` runs without errors on the new spec.
+- [ ] Generated Go client builds (`go build ./...`).
+- [ ] Tests pass (`go test ./test/`).
+- [ ] CHANGELOG.md updated with the change classification.
+- [ ] VERSION file bumped appropriately (MINOR for breaking spec changes, PATCH for additive spec changes and pipeline fixes).
+
+## Releasing
+
+### Patch Release
+
+For pipeline fixes, documentation updates, or regeneration without spec changes:
+
+```bash
+./scripts/bump-version.sh patch
+```
+
+This increments PATCH in the `VERSION` file. Merge to `main` triggers the release workflow.
+
+### Human-Triggered Release
+
+Releases are automated via the `release` workflow:
+
+1. Ensure `VERSION` reflects the desired version.
+2. The `GO_LIB_GH_ACTION_TOKEN` secret must be configured in the repository settings (a GitHub Personal Access Token with write access to `nexus-cloud-api-client-go`).
+3. Merging to `main` triggers the build workflow, which on success tags and publishes the Go module.
+
+The release workflow:
+
+1. Verifies `VERSION` file.
+2. Runs `spec` and `generate` targets.
+3. Builds and tests the generated client.
+4. Pushes to `github.com/sonatype-nexus-community/nexus-cloud-api-client-go`.
+5. Creates a git tag `v<VERSION>` and pushes it.
+
+### Required Secrets
+
+| Secret | Description |
+|--------|-------------|
+| `GO_LIB_GH_ACTION_TOKEN` | GitHub PAT with `repo` scope for pushing to `nexus-cloud-api-client-go` |

@@ -1,46 +1,237 @@
-# YOUR PROJECT NAME HERE
+<!--
+    Copyright 2019-Present Sonatype Inc.
 
-<!-- Badges Section -->
-[![shield_gh-workflow-test]][link_gh-workflow-test]
-[![shield_license]][license_file]
-<!-- Add other badges or shields as appropriate -->
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+
+# Sonatype Nexus Repository Cloud API Client(s)
+
+[![CI](https://github.com/sonatype-nexus-community/nexus-cloud-api-client/actions/workflows/build.yaml/badge.svg?branch=main)](https://github.com/sonatype-nexus-community/nexus-cloud-api-client/actions/workflows/build.yaml)
+[![GitHub license](https://img.shields.io/github/license/sonatype-nexus-community/nexus-cloud-api-client)](https://github.com/sonatype-nexus-community/nexus-cloud-api-client/blob/main/LICENSE)
+[![GitHub issues](https://img.shields.io/github/issues/sonatype-nexus-community/nexus-cloud-api-client)](https://github.com/sonatype-nexus-community/nexus-cloud-api-client/issues)
+[![GitHub forks](https://img.shields.io/github/forks/sonatype-nexus-community/nexus-cloud-api-client)](https://github.com/sonatype-nexus-community/nexus-cloud-api-client/network)
+[![GitHub stars](https://img.shields.io/github/stars/sonatype-nexus-community/nexus-cloud-api-client)](https://github.com/sonatype-nexus-community/nexus-cloud-api-client/stargazers)
 
 ---
 
-Introduce your project here. A short summary about what its purpose and scope is.
+This repository produces generated API clients for **Sonatype Nexus Repository Cloud**. It is the cloud-specific sibling of [nexus-repo-api-client](https://github.com/sonatype-nexus-community/nexus-repo-api-client), which generates clients for on-premises Nexus Repository Manager deployments.
 
-- [Usage](#usage)
-- [Development](#development)
+## Table of Contents
+
+- [Why a Separate Cloud Client?](#why-a-separate-cloud-client)
+- [Supported Languages](#supported-languages)
+- [How Generation Works](#how-generation-works)
+- [Quick Start: Go Client](#quick-start-go-client)
+  - [Basic Authentication](#basic-authentication)
+  - [Bearer Token Authentication](#bearer-token-authentication)
+- [Known Cloud Behaviors](#known-cloud-behaviors)
+- [Versioning](#versioning)
+- [Changelog](#changelog)
 - [The Fine Print](#the-fine-print)
 
-## Usage
+---
 
-Use this section (and any additional sub-sections) to explain how to use this project.
+## Why a Separate Cloud Client?
 
-Include:
-- Installation
-- Configuration
-- Execution
+Sonatype Nexus Repository Cloud shares the same REST API surface as on-premises Nexus Repository Manager, but with important differences that necessitate a dedicated client generator:
 
-## Development
+| Aspect | On-Prem (nexus-repo-api-client) | Cloud (this repo) |
+|--------|--------------------------------|-------------------|
+| **Release cadence** | Tied to NXRM versions (e.g., 3.97.x, 3.98.x) | Weekly deployments, no fixed version numbers |
+| **Blob store APIs** | `/v1/blobstores/*` available | Returns 404 (managed by Sonatype) |
+| **LDAP / SAML / Email** | Available | Not exposed (managed by Sonatype) |
+| **Licensing** | `/v1/system/license` | Not applicable (built into Cloud) |
+| **IQ connection** | `IqConnectionXo` schema | `MTIQTenantConnectionInput/Output` (different schema) |
+| **Cluster status** | `/beta/status/check/cluster` works | Returns 404 (single-tenant) |
+| **`Server` header** | Returns `Nexus/x.y.z` | Not present |
+| **Cloud-only APIs** | N/A | Trash, usage limits, logs, user roles, user invites |
+| **Repository storage** | `blobStoreName` required | `blobStoreName` absent from responses |
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
+The on-prem client is versioned as `/v3`, `/v395`, `/v397` etc. based on NXRM major/minor versions. Cloud has no such version numbers, so this client uses a `v0.MINOR.PATCH` scheme where `MINOR` increments on breaking spec changes and `PATCH` on additive spec changes and pipeline fixes. This follows Go's semantic import versioning: pre-1.0 modules allow breaking changes without an import path bump.
+
+## Supported Languages
+
+| Language | Version | Status |
+|----------|---------|--------|
+| Go | v0.x.x | [![Go Reference](https://pkg.go.dev/badge/github.com/sonatype-nexus-community/nexus-cloud-api-client-go.svg)](https://pkg.go.dev/github.com/sonatype-nexus-community/nexus-cloud-api-client-go) |
+| Python | -- | Not yet |
+| Java | -- | Not yet |
+| TypeScript | -- | Not yet |
+
+## How Generation Works
+
+```
+Cloud Spec (swagger.json)
+          |
+          v
+    update-spec.py
+          |
+          v
+  spec/openapi.yaml
+          |
+          v
+openapi-generator v7.16.0
+          |
+          v
+  Generated Go client
+          |
+          v
+nexus-cloud-api-client-go repo
+          |
+          v
+   Tagged release
+```
+
+1. **Spec fetch**: `update-spec.py` retrieves the OpenAPI spec from `https://se-demos.repo.sonatype.app/service/rest/swagger.json` (unauthenticated, publicly available).
+2. **Patch**: Applies Cloud-specific patches (operationId alignment, response schema fixes, security scheme injection).
+3. **Generate**: OpenAPI Generator v7.16.0 produces the Go client with `disallowAdditionalPropertiesIfNotPresent: false` to tolerate undeclared fields.
+4. **Publish**: The generated module is pushed to `github.com/sonatype-nexus-community/nexus-cloud-api-client-go` with import alias `sonatypecloud`.
+
+## Quick Start: Go Client
+
+Install the generated module:
+
+```bash
+go get github.com/sonatype-nexus-community/nexus-cloud-api-client-go@latest
+```
+
+Import with alias:
+
+```go
+import sonatypecloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
+```
+
+### Basic Authentication
+
+Use the service account name as the username and `sat.<token>` as the password. This is the standard auth method for service account tokens.
+
+```go
+package main
+
+import (
+    "context"
+    "fmt"
+    "log"
+
+    sonatypecloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
+)
+
+func main() {
+    cfg := sonatypecloud.NewConfiguration()
+    cfg.Servers = sonatypecloud.ServerConfigurations{
+        {URL: "https://your-tenant.repo.sonatype.app/service/rest"},
+    }
+
+    // Basic auth: username = service account name, password = sat.<token>
+    ctx := context.WithValue(context.Background(), sonatypecloud.ContextBasicAuth, sonatypecloud.BasicAuth{
+        UserName: "my-service-account",
+        Password: "sat.<your-token>",
+    })
+
+    client := sonatypecloud.NewAPIClient(cfg)
+    repos, resp, err := client.RepositoriesAPI.GetAllRepositories(ctx).Execute()
+    if err != nil {
+        log.Fatalf("Error: %v", err)
+    }
+    defer resp.Body.Close()
+
+    for _, repo := range repos {
+        fmt.Printf("Repository: %s\n", *repo.Name)
+    }
+}
+```
+
+### Bearer Token Authentication
+
+Alternatively, send the token as a Bearer token in the `Authorization` header.
+
+```go
+package main
+
+import (
+    "context"
+    "fmt"
+    "log"
+
+    sonatypecloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
+)
+
+func main() {
+    cfg := sonatypecloud.NewConfiguration()
+    cfg.Servers = sonatypecloud.ServerConfigurations{
+        {URL: "https://your-tenant.repo.sonatype.app/service/rest"},
+    }
+
+    // Bearer auth: Authorization: Bearer sat.<token>
+    ctx := context.WithValue(context.Background(), sonatypecloud.ContextAccessToken, "sat.<your-token>")
+
+    client := sonatypecloud.NewAPIClient(cfg)
+    repos, resp, err := client.RepositoriesAPI.GetAllRepositories(ctx).Execute()
+    if err != nil {
+        log.Fatalf("Error: %v", err)
+    }
+    defer resp.Body.Close()
+
+    for _, repo := range repos {
+        fmt.Printf("Repository: %s\n", *repo.Name)
+    }
+}
+```
+
+See the [Service Account Tokens help page](https://help.sonatype.com/en/service-account-tokens.html) for details on creating and managing tokens.
+
+### Handling Unknown Fields
+
+The generated client is configured with `disallowAdditionalPropertiesIfNotPresent: false`. This means each model struct includes an `AdditionalProperties map[string]interface{}` field that captures any undeclared properties in the JSON response. Unknown fields are preserved on round-trip (marshal/unmarshal). This tolerance is important for Cloud, which may ship new fields ahead of the published spec.
+
+## Known Cloud Behaviors
+
+The following behaviors were verified live on 2026-12-05 against `se-demos.repo.sonatype.app`:
+
+| Behavior | Verified |
+|----------|----------|
+| Both Basic and Bearer auth work | Yes |
+| `POST /v1/repositories/*/hosted` ignores undeclared request fields | Yes |
+| Repository response bodies have no `storage.blobStoreName` | Yes |
+| `/v1/blobstores` returns 404 | Yes |
+| `/beta/status/check/cluster` returns 404 | Yes |
+| `/v1/status/writable` returns 200 | Yes |
+| No `Server` header on any response | Yes |
+| Monthly metrics numeric fields may be strings like `"N/A"` | Yes |
+
+**Repository formats available in Cloud (26):** alpine, ansiblegalaxy, apt, cargo, cocoapods, composer, conan, conda, docker, gitlfs, go, helm, huggingface, maven, npm, nuget, oci, p2, pub, pypi, r, raw, rubygems, swift, terraform, yum.
+
+## Versioning
+
+The Cloud client uses a `v0.MINOR.PATCH` versioning scheme:
+
+- **v0**: Major version 0 indicates pre-1.0 stability. Breaking changes may occur in any minor version without an import path change.
+- **MINOR**: Incremented on breaking spec changes (removed or retyped operations, schemas or properties, newly required request properties, operationId changes). The spec's `info.version` and SHA256 hash are recorded in the release commit message.
+- **PATCH**: Incremented for additive spec changes (new operations, schemas or optional properties), pipeline fixes, or regeneration without spec changes.
+
+The current version is stored in the `VERSION` file at the repository root.
+
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md).
 
 ## The Fine Print
 
 Remember:
 
-This project is part of the [Sonatype Nexus Community](https://github.com/sonatype-nexus-community) organization, which is not officially supported by Sonatype. Please review the latest pull requests, issues, and commits to understand this project's readiness for contribution and use.
+-   It is worth noting that this is **NOT SUPPORTED** by Sonatype, and is a contribution of ours to the open source community (read: you!)
+-   Use this contribution at the risk tolerance that you have
+-   Do NOT file Sonatype support tickets related to `nexus-cloud-api-client`
+-   DO file issues here on GitHub, so that the community can pitch in
 
-* File suggestions and requests on this repo through GitHub Issues, so that the community can pitch in
-* Use or contribute to this project according to your organization's policies and your own risk tolerance
-* Don't file Sonatype support tickets related to this project— it won't reach the right people that way
-
-Last but not least of all - have fun!
-
-<!-- Links Section -->
-[shield_gh-workflow-test]: https://img.shields.io/github/actions/workflow/status/sonatype-nexus-community/community-project-template/test.yml?branch=main&logo=GitHub&logoColor=white "build"
-[shield_license]: https://img.shields.io/github/license/sonatype-nexus-community/community-project-template?logo=open%20source%20initiative&logoColor=white "license"
-
-[link_gh-workflow-test]: https://github.com/sonatype-nexus-community/community-project-template/actions/workflows/test.yml?query=branch%3Amain
-[license_file]: https://github.com/sonatype-nexus-community/community-project-template/blob/main/LICENSE
+Phew, that was easier than I thought. Last but not least of all - have fun!

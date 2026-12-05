@@ -1,0 +1,193 @@
+name: Sync Cloud Spec
+
+on:
+    # Cloud ships weekly releases, typically on Tuesdays.
+    # Run Wednesday mornings at 07:30 UTC to catch the latest spec.
+    schedule:
+        - cron: '30 7 * * 3'
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}
+    cancel-in-progress: true
+
+env:
+    PYTHON_VERSION_DEFAULT: '3.12'
+    POETRY_VERSION: '2.2.1'
+    CLOUD_SPEC_URL: 'https://se-demos.repo.sonatype.app/service/rest/swagger.json'
+    SYNC_BRANCH: 'automation/spec-sync'
+
+jobs:
+    sync-spec:
+        name: Sync Cloud Spec and Open PR
+        runs-on: ubuntu-latest
+
+        permissions:
+            contents: write
+            pull-requests: write
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - name: Set up Python
+              uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+              with:
+                  python-version: ${{ env.PYTHON_VERSION_DEFAULT }}
+
+            - name: Install Poetry
+              run: pipx install poetry==${{ env.POETRY_VERSION }}
+
+            - name: Install dependencies
+              run: poetry install --no-root
+
+            - name: Fetch live Cloud spec
+              id: fetch
+              run: |
+                  curl -sf "${{ env.CLOUD_SPEC_URL }}" -o /tmp/cloud-swagger-new.json
+                  echo "fetched_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+            - name: Run update-spec.py with new spec
+              run: |
+                  poetry run python update-spec.py --url "${{ env.CLOUD_SPEC_URL }}" --raw-out spec/cloud-swagger.raw.json --out spec/openapi.yaml
+
+            - name: Check for changes
+              id: check
+              run: |
+                  if git diff --exit-code spec/; then
+                      echo "changed=false" >> "$GITHUB_OUTPUT"
+                      echo "No changes detected in spec/"
+                  else
+                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                      echo "Changes detected in spec/"
+                  fi
+
+            - name: Get committed raw spec SHA256
+              if: steps.check.outputs.changed == 'true'
+              id: old_spec
+              run: |
+                  OLD_SHA=$(git show HEAD:spec/cloud-swagger.raw.json 2>/dev/null | sha256sum | cut -d' ' -f1 || echo "none")
+                  echo "sha256=${OLD_SHA}" >> "$GITHUB_OUTPUT"
+
+            - name: Get new raw spec SHA256
+              if: steps.check.outputs.changed == 'true'
+              id: new_spec
+              run: |
+                  NEW_SHA=$(sha256sum spec/cloud-swagger.raw.json | cut -d' ' -f1)
+                  echo "sha256=${NEW_SHA}" >> "$GITHUB_OUTPUT"
+
+                  # Extract spec info.version for commit message
+                  SPEC_VERSION=$(python3 -c "import json; print(json.load(open('spec/cloud-swagger.raw.json'))['info']['version'])" 2>/dev/null || echo "unknown")
+                  echo "version=${SPEC_VERSION}" >> "$GITHUB_OUTPUT"
+
+            - name: Classify spec diff
+              if: steps.check.outputs.changed == 'true'
+              id: classify
+              run: |
+                  # Create temp file for old spec
+                  git show HEAD:spec/cloud-swagger.raw.json > /tmp/cloud-swagger-old.json 2>/dev/null || true
+
+                  # Run classifier
+                  CLASSIFIER_OUTPUT=$(poetry run python scripts/classify-spec-diff.py /tmp/cloud-swagger-old.json spec/cloud-swagger.raw.json --markdown-out /tmp/classifier-report.md 2>&1)
+
+                  # Last line is the classification
+                  CLASSIFICATION=$(echo "$CLASSIFIER_OUTPUT" | tail -1)
+                  echo "classification=${CLASSIFICATION}" >> "$GITHUB_OUTPUT"
+                  echo "Classifier output: ${CLASSIFIER_OUTPUT}"
+
+            - name: Bump VERSION (minor for breaking, patch for additive)
+              if: steps.check.outputs.changed == 'true'
+              id: bump
+              run: |
+                  if [ "${{ steps.classify.outputs.classification }}" = "breaking" ]; then
+                      NEW_VERSION=$(./scripts/bump-version.sh minor)
+                  else
+                      NEW_VERSION=$(./scripts/bump-version.sh patch)
+                  fi
+                  echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
+
+            - name: Create or update sync branch
+              if: steps.check.outputs.changed == 'true'
+              run: |
+                  git config user.name "GitHub Actions"
+                  git config user.email "<>"
+
+                  # Check if sync branch exists
+                  if git show-ref --verify --quiet "refs/remotes/origin/${{ env.SYNC_BRANCH }}"; then
+                      git checkout "${{ env.SYNC_BRANCH }}"
+                  else
+                      git checkout -b "${{ env.SYNC_BRANCH }}"
+                  fi
+
+                  git add spec/ VERSION
+                  git commit -m "sync: Cloud spec update to ${{ steps.new_spec.outputs.version }} (${{ steps.classify.outputs.classification }})
+
+                  Spec SHA256: ${{ steps.new_spec.outputs.sha256 }}
+                  Previous SHA256: ${{ steps.old_spec.outputs.sha256 }}
+                  Fetched at: ${{ steps.fetch.outputs.fetched_at }}
+                  Classification: ${{ steps.classify.outputs.classification }}"
+                  git push origin "${{ env.SYNC_BRANCH }}" --force
+
+            - name: Create or update PR
+              if: steps.check.outputs.changed == 'true'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  # Build PR body from classifier report
+                  {
+                      echo "## Automated Cloud Spec Sync"
+                      echo ""
+                      echo "| | |"
+                      echo "|---|---|"
+                      echo "| **Cloud spec version** | ${{ steps.new_spec.outputs.version }} |"
+                      echo "| **Classification** | ${{ steps.classify.outputs.classification }} |"
+                      echo "| **Version bumped to** | ${{ steps.bump.outputs.version }} |"
+                      echo "| **Spec SHA256** | \`${{ steps.new_spec.outputs.sha256 }}\` |"
+                      echo "| **Fetched at** | ${{ steps.fetch.outputs.fetched_at }} |"
+                      echo ""
+                  } > /tmp/pr-body.md
+
+                  # Append classifier report if it exists
+                  if [ -f /tmp/classifier-report.md ]; then
+                      cat /tmp/classifier-report.md >> /tmp/pr-body.md
+                  fi
+
+                  {
+                      echo ""
+                      echo "---"
+                      echo ""
+                      echo "### Before merging"
+                      echo ""
+                      echo "- [ ] Review spec/ diff for unexpected changes"
+                      echo "- [ ] Confirm all CI checks pass"
+                      echo "- [ ] If the classification is **breaking**, manually verify the changes and update .generation if needed"
+                      echo ""
+                      echo "---"
+                      echo ""
+                      # Note: To enable auto-merge for additive-only PRs in the future, configure:
+                      echo "<!-- To enable auto-merge for additive-only PRs, enable 'Allow auto-merge' in repo Settings > General > Pull Requests, then uncomment the auto-merge step in this workflow -->"
+                  } >> /tmp/pr-body.md
+
+                  # Check if PR already exists
+                  PR_NUMBER=$(gh pr list --head "${{ env.SYNC_BRANCH }}" --base main --json number --jq '.[0].number' 2>/dev/null || echo "")
+
+                  if [ -n "$PR_NUMBER" ] && [ "$PR_NUMBER" != "null" ]; then
+                      # Update existing PR
+                      gh pr edit "$PR_NUMBER" --body-file /tmp/pr-body.md
+                      echo "Updated existing PR #$PR_NUMBER"
+                  else
+                      # Create new PR
+                      gh pr create \
+                          --title "sync: Cloud spec update to ${{ steps.new_spec.outputs.version }} (${{ steps.classify.outputs.classification }})" \
+                          --body-file /tmp/pr-body.md \
+                          --base main \
+                          --head "${{ env.SYNC_BRANCH }}" \
+                          --label "spec-sync" \
+                          --label "${{ steps.classify.outputs.classification }}"
+                  fi
+
+            - name: Summary
+              if: steps.check.outputs.changed != 'true'
+              run: echo "No spec changes detected. Exiting."

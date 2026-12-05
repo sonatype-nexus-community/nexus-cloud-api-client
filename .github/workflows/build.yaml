@@ -1,0 +1,118 @@
+name: Build
+
+on:
+    push:
+        branches: ['main']
+    pull_request:
+        branches-ignore: ['dependabot/**']
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    OPEN_API_GENERATOR_VERSION: 'v7.16.0'
+    PYTHON_VERSION_DEFAULT: '3.12'
+    POETRY_VERSION: '2.2.1'
+
+jobs:
+    validate-spec-reproducibility:
+        name: Validate Spec Reproducibility
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              # see https://github.com/actions/checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Set up Python
+              uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+              with:
+                  python-version: ${{ env.PYTHON_VERSION_DEFAULT }}
+
+            - name: Install Poetry
+              run: pipx install poetry==${{ env.POETRY_VERSION }}
+
+            - name: Install dependencies
+              run: poetry install --no-root
+
+            - name: Run pytest
+              run: poetry run pytest
+
+            - name: Run update-spec.py offline and verify reproducibility
+              run: |
+                  poetry run python update-spec.py --from-file spec/cloud-swagger.raw.json
+                  git diff --exit-code spec/
+
+    generate-go:
+        name: Generate Go Library
+        runs-on: ubuntu-latest
+        needs: validate-spec-reproducibility
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Create Output Directory
+              run: mkdir -p out/go
+
+            - name: Run OpenAPI Generator
+              uses: addnab/docker-run-action@4f65fabd2431ebc8d299f8e5a018d79a769ae185 # v3
+              with:
+                  username: ${{ secrets.DOCKER_HUB_USERNAME }}
+                  password: ${{ secrets.DOCKER_HUB_PAT }}
+                  image: openapitools/openapi-generator-cli:${{ env.OPEN_API_GENERATOR_VERSION }}
+                  options: -v ${{ github.workspace }}:/local
+                  run: /usr/local/bin/docker-entrypoint.sh batch --clean /local/go.yaml
+
+            - name: Copy LICENSE and scripts
+              run: cp LICENSE scripts/generate.sh scripts/verify-go.sh ./out/go/ 2>/dev/null || cp LICENSE ./out/go/
+
+            - name: Save to Cache
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: out/go
+                  key: 'go-${{ github.run_id }}'
+
+    validate-go:
+        name: Validate Go Library
+        runs-on: ubuntu-latest
+        needs: generate-go
+
+        steps:
+            - name: Get generated code from cache
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: out/go
+                  key: 'go-${{ github.run_id }}'
+                  fail-on-cache-miss: true
+
+            - name: Setup Go
+              uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # @v7.0.0
+              with:
+                  go-version-file: 'out/go/go.mod'
+
+            - name: Build Go API Client
+              run: go build -v ./
+              working-directory: out/go
+
+            - name: Vet Go API Client
+              run: go vet ./
+              working-directory: out/go
+
+            - name: Install test dependencies & run generated tests
+              run: |
+                  go get github.com/stretchr/testify/assert
+                  go test -v ./test/
+              working-directory: out/go
+
+            - name: Run verify-go.sh if present
+              run: |
+                  if [ -f scripts/verify-go.sh ]; then
+                    chmod +x scripts/verify-go.sh
+                    ./scripts/verify-go.sh
+                  else
+                    echo "scripts/verify-go.sh not found, skipping"
+                  fi
+              working-directory: out/go
