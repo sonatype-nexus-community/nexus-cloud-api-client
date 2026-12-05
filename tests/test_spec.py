@@ -376,3 +376,13 @@ class TestOpenAPIVersion:
         """Verify the spec is OpenAPI 3.x."""
         openapi = patched_spec.get('openapi', '')
         assert openapi.startswith('3.'), f'Expected OpenAPI 3.x, got {openapi}'
+
+
+class TestNoCaseCollisions:
+    """Schema names must be unique ignoring case, or the Go module cannot be published."""
+
+    def test_schema_names_unique_ignoring_case(self, patched_spec):
+        names = list(patched_spec['components']['schemas'])
+        lower = [n.lower() for n in names]
+        dupes = sorted({n for n in names if lower.count(n.lower()) > 1})
+        assert not dupes, f'schema names differing only by case: {dupes}'

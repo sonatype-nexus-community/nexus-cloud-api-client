@@ -5160,23 +5160,6 @@ components:
       - online
       - storage
       type: object
-    PypiProxyApiRepository:
-      allOf:
-      - $ref: '#/components/schemas/PypiProxyRepositoryApiRequest'
-      - properties:
-          format:
-            default: pypi
-            type: string
-          type:
-            default: proxy
-            type: string
-          url:
-            type: string
-        required:
-        - format
-        - type
-        - url
-        type: object
     PypiProxyRepositoryApiRequest:
       properties:
         cleanup:
@@ -12055,7 +12038,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PypiProxyApiRepository'
+                $ref: '#/components/schemas/PyPiProxyApiRepository'
           description: successful operation
       summary: Get repository
       tags:

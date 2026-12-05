@@ -315,6 +315,23 @@ def fix_repository_response_schemas(spec: dict) -> None:
         request_schema = f'{base}{typ.capitalize()}RepositoryApiRequest'
         response_schema = f'{base}{typ.capitalize()}ApiRepository'
 
+        # Cloud may already ship a complete response schema whose name differs only by case
+        # (e.g. PyPiProxyApiRepository vs PypiProxyApiRepository). Creating a second one would collide on
+        # case-insensitive file systems (generated docs/*.md) and the Go module zip would be rejected,
+        # so use the existing schema as the response type.
+        existing_by_lower = {n.lower(): n for n in spec['components']['schemas']}
+        existing = existing_by_lower.get(response_schema.lower())
+        if existing is not None and existing != response_schema:
+            logger.info(f'   Reusing existing schema {existing} for ({fmt}/{typ})')
+            for path in paths:
+                if 'get' in spec['paths'][path]:
+                    ensure_response(spec, path, 'get', '200', 'successful operation')
+                    spec['paths'][path]['get']['responses']['200']['content']['application/json']['schema'] = {
+                        '$ref': f'#/components/schemas/{existing}'
+                    }
+                    count += 1
+            continue
+
         # Check if request schema exists
         if not ensure_schema(spec, request_schema):
             # Try alternative naming (e.g., PyPi vs Pypi)
@@ -350,6 +367,22 @@ def fix_repository_response_schemas(spec: dict) -> None:
                 count += 1
 
     logger.info(f'   Fixed {count} repository GET response schemas')
+
+
+def assert_no_case_collisions(spec: dict) -> None:
+    """Fail if two schema names differ only by case.
+
+    Generators derive file names from schema names. Names that differ only by case collide on
+    case-insensitive file systems and make the published Go module unusable (the module proxy
+    refuses to build the zip).
+    """
+    by_lower: dict = {}
+    for name in spec.get('components', {}).get('schemas', {}):
+        by_lower.setdefault(name.lower(), []).append(name)
+    collisions = {k: v for k, v in by_lower.items() if len(v) > 1}
+    if collisions:
+        logger.error(f'Schema names that differ only by case: {sorted(collisions.values())}')
+        sys.exit(1)
 
 
 def fix_cleanup_policy_schemas(spec: dict) -> None:
@@ -585,6 +618,8 @@ def main() -> int:
 
     # Check for and disambiguate duplicate operationIds
     disambiguate_operation_ids(spec)
+
+    assert_no_case_collisions(spec)
 
     # Ensure deterministic output
     spec = json.loads(json.dumps(spec, sort_keys=True))

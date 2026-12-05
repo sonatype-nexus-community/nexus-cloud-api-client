@@ -63,7 +63,7 @@ The on-prem client is versioned as `/v3`, `/v395`, `/v397` etc. based on NXRM ma
 
 | Language | First release | Status |
 |----------|---------------|--------|
-| Go | 5-Dec-2026 _(`1.202649.0`)_ | [![Go Reference](https://pkg.go.dev/badge/github.com/sonatype-nexus-community/nexus-cloud-api-client-go.svg)](https://pkg.go.dev/github.com/sonatype-nexus-community/nexus-cloud-api-client-go) |
+| Go | 5-Dec-2026 _(`1.202649.1`)_ | [![Go Reference](https://pkg.go.dev/badge/github.com/sonatype-nexus-community/nexus-cloud-api-client-go.svg)](https://pkg.go.dev/github.com/sonatype-nexus-community/nexus-cloud-api-client-go) |
 | Python | -- | Not yet |
 | Java | -- | Not yet |
 | TypeScript | -- | Not yet |

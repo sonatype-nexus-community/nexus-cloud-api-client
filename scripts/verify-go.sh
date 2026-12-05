@@ -32,6 +32,14 @@ OUT_DIR_ABS="$(cd "$OUT_DIR" && pwd)"
 
 cd "$OUT_DIR_ABS"
 
+echo "=== file names unique ignoring case (required for the Go module zip) ==="
+DUPES=$(find . -type f | tr '[:upper:]' '[:lower:]' | sort | uniq -d)
+if [ -n "$DUPES" ]; then
+    echo "Error: generated files whose names differ only by case:" >&2
+    echo "$DUPES" >&2
+    exit 1
+fi
+
 echo "=== go build ./... ==="
 go build ./...
 

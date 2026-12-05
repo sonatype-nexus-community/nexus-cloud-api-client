@@ -7,6 +7,14 @@ and this project uses date-based versions (`1.YYYYWW.PATCH`), modelled on the So
 
 Note: `v0.0.1` was a release pipeline test and is retracted in the Go module.
 
+## [1.202649.1] - 2026-12-05
+
+First usable release.
+
+### Fixed
+
+- `1.202649.0` could not be fetched with `go get`: the module contained `docs/PyPiProxyApiRepository.md` and `docs/PypiProxyApiRepository.md`, and Go refuses modules with file names that differ only by case. `update-spec.py` now reuses Cloud's own `PyPiProxyApiRepository` schema instead of creating a second one, fails if any two schema names differ only by case, and `scripts/verify-go.sh` checks generated file names. `1.202649.0` is retracted.
+
 ## [Unreleased]
 
 ### Added
