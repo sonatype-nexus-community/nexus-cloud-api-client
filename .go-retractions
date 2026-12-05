@@ -10,3 +10,4 @@
 # breaking changes, per https://go.dev/ref/mod#go-mod-file-retract).
 #
 # No entries yet - this is a new module at v0.1.0.
+v0.0.1 # release pipeline test, not a supported version; use v1.YYYYMM.PATCH versions

@@ -78,8 +78,7 @@ Run `make <target>` from the repository root:
 | `verify` | Run verification tests against the generated client |
 | `all` | Run `spec`, `generate`, and `verify` in sequence |
 | `clean` | Remove generated outputs (`out/`, `spec/openapi.yaml`) |
-| `bump-minor` | Increment MINOR version in `VERSION` file (for breaking spec changes) |
-| `bump-patch` | Increment PATCH version in `VERSION` file (for additive spec changes and pipeline fixes) |
+| `bump-version` | Set the next date-based `VERSION` (`1.YYYYMM.PATCH`) |
 
 ### Manual Generation
 
@@ -126,7 +125,7 @@ The weekly spec-sync workflow opens a PR when Cloud's spec changes. Reviewers sh
 - New enum values.
 - Documentation updates.
 
-These are generally safe to merge. The PATCH version will be bumped automatically.
+These are generally safe to merge. The `VERSION` is bumped automatically.
 
 ### Breaking Changes (Review Carefully)
 
@@ -147,7 +146,7 @@ Breaking changes require:
 - [ ] Generated Go client builds (`go build ./...`).
 - [ ] Tests pass (`go test ./test/`).
 - [ ] CHANGELOG.md updated with the change classification.
-- [ ] VERSION file bumped appropriately (MINOR for breaking spec changes, PATCH for additive spec changes and pipeline fixes).
+- [ ] VERSION file bumped appropriately (date based, set by `scripts/bump-version.sh`).
 
 ## Releasing
 
@@ -156,10 +155,10 @@ Breaking changes require:
 For pipeline fixes, documentation updates, or regeneration without spec changes:
 
 ```bash
-./scripts/bump-version.sh patch
+./scripts/bump-version.sh
 ```
 
-This increments PATCH in the `VERSION` file. Merge to `main` triggers the release workflow.
+This sets the next date-based version (`1.YYYYMM.PATCH`) in the `VERSION` file. Merge to `main` triggers the release workflow.
 
 ### Human-Triggered Release
 

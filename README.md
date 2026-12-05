@@ -57,13 +57,13 @@ Sonatype Nexus Repository Cloud shares the same REST API surface as on-premises 
 | **Cloud-only APIs** | N/A | Trash, usage limits, logs, user roles, user invites |
 | **Repository storage** | `blobStoreName` required | `blobStoreName` absent from responses |
 
-The on-prem client is versioned as `/v3`, `/v395`, `/v397` etc. based on NXRM major/minor versions. Cloud has no such version numbers, so this client uses a `v0.MINOR.PATCH` scheme where `MINOR` increments on breaking spec changes and `PATCH` on additive spec changes and pipeline fixes. This follows Go's semantic import versioning: pre-1.0 modules allow breaking changes without an import path bump.
+The on-prem client is versioned as `/v3`, `/v395`, `/v397` etc. based on NXRM major/minor versions. Cloud has no such version numbers, so this client is versioned by date (`1.YYYYMM.PATCH`), the same way as the [Sonatype Guide API clients](https://github.com/sonatype-nexus-community/sonatype-guide-api-client).
 
 ## Supported Languages
 
 | Language | Version | Status |
 |----------|---------|--------|
-| Go | v0.x.x | [![Go Reference](https://pkg.go.dev/badge/github.com/sonatype-nexus-community/nexus-cloud-api-client-go.svg)](https://pkg.go.dev/github.com/sonatype-nexus-community/nexus-cloud-api-client-go) |
+| Go | v1.YYYYMM.x | [![Go Reference](https://pkg.go.dev/badge/github.com/sonatype-nexus-community/nexus-cloud-api-client-go.svg)](https://pkg.go.dev/github.com/sonatype-nexus-community/nexus-cloud-api-client-go) |
 | Python | -- | Not yet |
 | Java | -- | Not yet |
 | TypeScript | -- | Not yet |
@@ -213,13 +213,15 @@ The following behaviors were verified live on 2026-12-05 against a live Cloud te
 
 ## Versioning
 
-The Cloud client uses a `v0.MINOR.PATCH` versioning scheme:
+Nexus Repository Cloud is a service with no release numbers, so - like the Sonatype Guide API clients - versions are date based: `1.YYYYMM.PATCH`.
 
-- **v0**: Major version 0 indicates pre-1.0 stability. Breaking changes may occur in any minor version without an import path change.
-- **MINOR**: Incremented on breaking spec changes (removed or retyped operations, schemas or properties, newly required request properties, operationId changes). The spec's `info.version` and SHA256 hash are recorded in the release commit message.
-- **PATCH**: Incremented for additive spec changes (new operations, schemas or optional properties), pipeline fixes, or regeneration without spec changes.
+- **1**: Always 1. The Go module path has no `/vN` suffix.
+- **YYYYMM**: The year and month (UTC) of the release.
+- **PATCH**: Starts at 0 each month and increases for every further release in that month. For example the first release in December 2026 is `1.202612.0`, the next `1.202612.1`, and the first in January 2027 is `1.202701.0`.
 
-The current version is stored in the `VERSION` file at the repository root.
+The version does **not** say whether a release is breaking. Cloud ships weekly and the spec can change in any release, so pin to a specific version and read the release notes: each spec-sync PR is labelled `additive` or `breaking` and describes the differences. The spec's `info.version` and SHA256 hash are recorded in the release commit message.
+
+The current version is stored in the `VERSION` file at the repository root and is set by `scripts/bump-version.sh` (also run by the weekly spec sync).
 
 ## Changelog
 

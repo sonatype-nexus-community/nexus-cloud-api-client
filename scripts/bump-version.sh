@@ -1,11 +1,20 @@
 #!/bin/sh
-# bump-version.sh - bump the VERSION file
+# bump-version.sh - set the next date-based VERSION
 #
-# Usage: bump-version.sh <minor|patch>
+# Usage: bump-version.sh
 #
-# Rewrites VERSION with the bumped version number.
-# Validates that VERSION exists and has the correct format (X.Y.Z).
-# Prints the new version to stdout.
+# Scheme (same as the Sonatype Guide API clients): MAJOR.YYYYMM.PATCH
+#   MAJOR  always 1
+#   YYYYMM the current UTC year and month
+#   PATCH  starts at 0 each month and increases for every further release in that month
+#
+# For example the first release in December 2026 is 1.202612.0, the next one 1.202612.1,
+# and the first one in January 2027 is 1.202701.0.
+#
+# Environment:
+#   VERSION_DATE  override the YYYYMM component (used for testing)
+#
+# Rewrites VERSION and prints the new version to stdout.
 # Does NOT perform any git operations.
 
 set -e
@@ -13,20 +22,9 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 VERSION_FILE="$(dirname "$SCRIPT_DIR")/VERSION"
 
-usage() {
-    echo "Usage: $0 <minor|patch>" >&2
+if [ $# -ne 0 ]; then
+    echo "Usage: $0" >&2
     exit 1
-}
-
-if [ $# -ne 1 ]; then
-    usage
-fi
-
-BUMP_TYPE="$1"
-
-if [ "$BUMP_TYPE" != "minor" ] && [ "$BUMP_TYPE" != "patch" ]; then
-    echo "Error: bump type must be 'minor' or 'patch'" >&2
-    usage
 fi
 
 if [ ! -f "$VERSION_FILE" ]; then
@@ -34,26 +32,32 @@ if [ ! -f "$VERSION_FILE" ]; then
     exit 1
 fi
 
-CURRENT_VERSION=$(cat "$VERSION_FILE" | tr -d '[:space:]')
+CURRENT_VERSION=$(tr -d '[:space:]' < "$VERSION_FILE")
 
-# Validate format: X.Y.Z where X, Y, Z are non-negative integers
-if ! echo "$CURRENT_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-    echo "Error: VERSION file must contain a semver version (X.Y.Z), found: $CURRENT_VERSION" >&2
+# Validate format: 1.YYYYMM.PATCH
+if ! echo "$CURRENT_VERSION" | grep -qE '^1\.[0-9]{6}\.[0-9]+$'; then
+    echo "Error: VERSION must be 1.YYYYMM.PATCH, found: $CURRENT_VERSION" >&2
     exit 1
 fi
 
-MAJOR=$(echo "$CURRENT_VERSION" | cut -d. -f1)
-MINOR=$(echo "$CURRENT_VERSION" | cut -d. -f2)
-PATCH=$(echo "$CURRENT_VERSION" | cut -d. -f3)
+NOW_YM="${VERSION_DATE:-$(date -u +%Y%m)}"
 
-if [ "$BUMP_TYPE" = "minor" ]; then
-    MINOR=$((MINOR + 1))
-    PATCH=0
-else
-    PATCH=$((PATCH + 1))
+if ! echo "$NOW_YM" | grep -qE '^[0-9]{6}$'; then
+    echo "Error: VERSION_DATE must be YYYYMM, found: $NOW_YM" >&2
+    exit 1
 fi
 
-NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}"
+CURRENT_YM=$(echo "$CURRENT_VERSION" | cut -d. -f2)
+CURRENT_PATCH=$(echo "$CURRENT_VERSION" | cut -d. -f3)
+
+if [ "$NOW_YM" -lt "$CURRENT_YM" ]; then
+    echo "Error: current month $NOW_YM is earlier than VERSION's $CURRENT_YM" >&2
+    exit 1
+elif [ "$NOW_YM" = "$CURRENT_YM" ]; then
+    NEW_VERSION="1.${NOW_YM}.$((CURRENT_PATCH + 1))"
+else
+    NEW_VERSION="1.${NOW_YM}.0"
+fi
 
 echo "$NEW_VERSION" > "$VERSION_FILE"
 

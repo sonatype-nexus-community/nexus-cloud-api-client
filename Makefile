@@ -6,11 +6,10 @@
 #   verify      - Run Go build, vet, and tests
 #   all         - spec, generate, verify
 #   clean       - Remove generated output
-#   bump-minor  - Bump MINOR version (spec-sync changes)
-#   bump-patch  - Bump PATCH version (pipeline-only fixes)
+#   bump-version - Set the next date-based VERSION (1.YYYYMM.PATCH)
 #   help        - Show this help
 
-.PHONY: spec generate verify all clean bump-minor bump-patch help
+.PHONY: spec generate verify all clean bump-version help
 
 SPEC_PATH ?= ./spec/openapi.yaml
 OUT_DIR ?= ./out/go
@@ -34,15 +33,10 @@ clean:
 	rm -rf out/
 	rm -rf .cache/
 
-bump-minor:
-	@echo "Bumping MINOR version..."
-	@./scripts/bump-version.sh minor
-	@echo "Version bumped to $$(cat VERSION)"
-
-bump-patch:
-	@echo "Bumping PATCH version..."
-	@./scripts/bump-version.sh patch
-	@echo "Version bumped to $$(cat VERSION)"
+bump-version:
+	@echo "Setting next date-based version..."
+	@./scripts/bump-version.sh
+	@echo "Version is now $$(cat VERSION)"
 
 help:
 	@echo "Makefile for nexus-cloud-api-client"
@@ -53,8 +47,7 @@ help:
 	@echo "  verify      - Run Go build, vet, and tests"
 	@echo "  all         - spec, generate, verify"
 	@echo "  clean       - Remove generated output"
-	@echo "  bump-minor  - Bump MINOR version (spec-sync changes)"
-	@echo "  bump-patch  - Bump PATCH version (pipeline-only fixes)"
+	@echo "  bump-version - Set the next date-based VERSION (1.YYYYMM.PATCH)"
 	@echo "  help        - Show this help"
 	@echo ""
 	@echo "Environment variables:"

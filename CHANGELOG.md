@@ -3,9 +3,9 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and this project uses date-based versions (`1.YYYYMM.PATCH`), like the Sonatype Guide API clients.
 
-Note: This project uses `v0.MINOR.PATCH` versioning. Minor version bumps indicate breaking spec changes; patch bumps indicate additive spec changes and pipeline fixes.
+Note: `v0.0.1` was a release pipeline test and is retracted in the Go module.
 
 ## [Unreleased]
 

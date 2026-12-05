@@ -100,15 +100,11 @@ jobs:
                   echo "classification=${CLASSIFICATION}" >> "$GITHUB_OUTPUT"
                   echo "Classifier output: ${CLASSIFIER_OUTPUT}"
 
-            - name: Bump VERSION (minor for breaking, patch for additive)
+            - name: Bump VERSION (date based, 1.YYYYMM.PATCH)
               if: steps.check.outputs.changed == 'true'
               id: bump
               run: |
-                  if [ "${{ steps.classify.outputs.classification }}" = "breaking" ]; then
-                      NEW_VERSION=$(./scripts/bump-version.sh minor)
-                  else
-                      NEW_VERSION=$(./scripts/bump-version.sh patch)
-                  fi
+                  NEW_VERSION=$(./scripts/bump-version.sh)
                   echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
 
             - name: Create or update sync branch
