@@ -88,7 +88,7 @@ The Cloud spec is fetched from a public, unauthenticated endpoint and changes we
 │     git push to nexus-cloud-api-client-go                                   │
 │     ├── Wipe and replace (single-generation model)                          │
 │     ├── Record spec version + SHA256 in commit message                      │
-│     └── Tag: v1.YYYYMM.PATCH                                                │
+│     └── Tag: v1.YYYYWW.PATCH                                                │
 │                              │                                              │
 │                              ▼                                              │
 │                    Go proxy picks up tag                                    │
@@ -109,7 +109,7 @@ nexus-cloud-api-client/
 ├── verify/                 # Golden fixtures for Cloud response shapes
 ├── common.yaml             # Shared OpenAPI Generator config
 ├── go.yaml                 # Go-specific generator config
-├── VERSION                 # Current version (1.YYYYMM.PATCH format)
+├── VERSION                 # Current version (1.YYYYWW.PATCH format)
 ├── .go-retractions         # Retraction directives (if needed)
 ├── Makefile                # Convenience targets
 └── .github/
@@ -126,7 +126,7 @@ nexus-cloud-api-client/
 | `update-spec.py` | Orchestrates spec fetch, transformation, and patching. Runs on Cloud's OpenAPI 3.x spec (no Swagger 2 conversion needed unlike on-prem). |
 | `spec/openapi.yaml` | The patched OpenAPI spec used for generation. Committed to preserve reproducibility. |
 | `go.yaml` | Generator config: `generatorName: go`, `packageName: nexuscloud`, `goImportAlias: sonatypecloud`, `isGoSubmodule: false` (module path is the repo root, no `/nexuscloud` suffix), `disallowAdditionalPropertiesIfNotPresent: false`. |
-| `VERSION` | Single source of truth for version. Format: `1.YYYYMM.PATCH` (date based). |
+| `VERSION` | Single source of truth for version. Format: `1.YYYYWW.PATCH` (date based). |
 | `.go-retractions` | Retraction directives if a published version must be withdrawn. One `retract` line per version. |
 
 ## Weekly Release Flow
@@ -263,18 +263,18 @@ nexus-cloud-api-client/
 **Alternative considered**:
 - **Strict decoding with drift detection CI**: Rejected because it would block consumers on every unknown field until the spec is updated.
 
-### Why date-based versions (`1.YYYYMM.PATCH`)?
+### Why date-based versions (`1.YYYYWW.PATCH`)?
 
-**Decision**: Use `1.YYYYMM.PATCH` versioning, the same scheme as the Sonatype Guide API clients.
+**Decision**: Use `1.YYYYWW.PATCH` versioning, modelled on the Sonatype Guide API clients (`1.YYYYMM.PATCH`) but weekly: a month does not fit a service that ships weekly, so the middle component is the ISO year and week.
 
 **Rationale**:
 - Cloud is a service with no release numbers, and ships weekly.
-- A date-based scheme is consistent with the other Sonatype Cloud-service client in this organisation.
+- A date-based scheme is consistent with the other Sonatype Cloud-service client in this organisation (Guide), and the week granularity matches Cloud's weekly cadence.
 - Major version 1 means the Go module path needs no `/vN` suffix.
 
 **Trade-off**:
 - Go treats 1.x as stable, but a spec change can still be breaking. The version cannot signal that, so spec-sync PRs carry an `additive` / `breaking` label and a description of the diff. Consumers should pin a version and upgrade deliberately.
 
 **Alternative considered**:
-- **Semantic versioning (`v0.MINOR.PATCH`)**: Used for the first test release, then replaced by the date scheme above for consistency with the Guide clients.
+- **Semantic versioning (`v0.MINOR.PATCH`)**: Used for the first test release, then replaced by the date scheme above for consistency with the Guide clients (then month granularity was changed to ISO week to match the weekly cadence).
 - **Map Cloud's `info.version` (e.g., `3.100.0-SNAPSHOT`) to a major version**: Rejected because the "SNAPSHOT" suffix indicates no release number, and the scheme would conflict with on-prem's `/v3`, `/v395`, `/v397` generations.

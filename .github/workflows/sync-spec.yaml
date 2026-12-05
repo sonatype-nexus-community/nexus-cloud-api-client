@@ -100,7 +100,7 @@ jobs:
                   echo "classification=${CLASSIFICATION}" >> "$GITHUB_OUTPUT"
                   echo "Classifier output: ${CLASSIFIER_OUTPUT}"
 
-            - name: Bump VERSION (date based, 1.YYYYMM.PATCH)
+            - name: Bump VERSION (date based, 1.YYYYWW.PATCH)
               if: steps.check.outputs.changed == 'true'
               id: bump
               run: |

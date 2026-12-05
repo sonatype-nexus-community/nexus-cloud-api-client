@@ -57,13 +57,13 @@ Sonatype Nexus Repository Cloud shares the same REST API surface as on-premises 
 | **Cloud-only APIs** | N/A | Trash, usage limits, logs, user roles, user invites |
 | **Repository storage** | `blobStoreName` required | `blobStoreName` absent from responses |
 
-The on-prem client is versioned as `/v3`, `/v395`, `/v397` etc. based on NXRM major/minor versions. Cloud has no such version numbers, so this client is versioned by date (`1.YYYYMM.PATCH`), the same way as the [Sonatype Guide API clients](https://github.com/sonatype-nexus-community/sonatype-guide-api-client).
+The on-prem client is versioned as `/v3`, `/v395`, `/v397` etc. based on NXRM major/minor versions. Cloud has no such version numbers, so this client is versioned by date (`1.YYYYWW.PATCH`), in the style of the [Sonatype Guide API clients](https://github.com/sonatype-nexus-community/sonatype-guide-api-client) but by week, because Cloud ships weekly.
 
 ## Supported Languages
 
 | Language | Version | Status |
 |----------|---------|--------|
-| Go | v1.YYYYMM.x | [![Go Reference](https://pkg.go.dev/badge/github.com/sonatype-nexus-community/nexus-cloud-api-client-go.svg)](https://pkg.go.dev/github.com/sonatype-nexus-community/nexus-cloud-api-client-go) |
+| Go | v1.YYYYWW.x | [![Go Reference](https://pkg.go.dev/badge/github.com/sonatype-nexus-community/nexus-cloud-api-client-go.svg)](https://pkg.go.dev/github.com/sonatype-nexus-community/nexus-cloud-api-client-go) |
 | Python | -- | Not yet |
 | Java | -- | Not yet |
 | TypeScript | -- | Not yet |
@@ -213,11 +213,11 @@ The following behaviors were verified live on 2026-12-05 against a live Cloud te
 
 ## Versioning
 
-Nexus Repository Cloud is a service with no release numbers, so - like the Sonatype Guide API clients - versions are date based: `1.YYYYMM.PATCH`.
+Nexus Repository Cloud is a service with no release numbers, so - in the style of the Sonatype Guide API clients, but weekly - versions are date based: `1.YYYYWW.PATCH`.
 
 - **1**: Always 1. The Go module path has no `/vN` suffix.
-- **YYYYMM**: The year and month (UTC) of the release.
-- **PATCH**: Starts at 0 each month and increases for every further release in that month. For example the first release in December 2026 is `1.202612.0`, the next `1.202612.1`, and the first in January 2027 is `1.202701.0`.
+- **YYYYWW**: The ISO 8601 week-numbering year and week (UTC, `date -u +%G%V`) of the release. This is the ISO year, so the days around New Year can belong to the neighbouring year's week (for example 29 December 2025 is in `202601`).
+- **PATCH**: Starts at 0 each week and increases for every further release in that week. For example the first release in week 49 of 2026 (30 November to 6 December) is `1.202649.0`, the next that week `1.202649.1`, and the first in week 50 `1.202650.0`.
 
 The version does **not** say whether a release is breaking. Cloud ships weekly and the spec can change in any release, so pin to a specific version and read the release notes: each spec-sync PR is labelled `additive` or `breaking` and describes the differences. The spec's `info.version` and SHA256 hash are recorded in the release commit message.
 

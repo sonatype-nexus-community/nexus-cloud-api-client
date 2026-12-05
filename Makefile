@@ -6,7 +6,7 @@
 #   verify      - Run Go build, vet, and tests
 #   all         - spec, generate, verify
 #   clean       - Remove generated output
-#   bump-version - Set the next date-based VERSION (1.YYYYMM.PATCH)
+#   bump-version - Set the next date-based VERSION (1.YYYYWW.PATCH)
 #   help        - Show this help
 
 .PHONY: spec generate verify all clean bump-version help
@@ -47,7 +47,7 @@ help:
 	@echo "  verify      - Run Go build, vet, and tests"
 	@echo "  all         - spec, generate, verify"
 	@echo "  clean       - Remove generated output"
-	@echo "  bump-version - Set the next date-based VERSION (1.YYYYMM.PATCH)"
+	@echo "  bump-version - Set the next date-based VERSION (1.YYYYWW.PATCH)"
 	@echo "  help        - Show this help"
 	@echo ""
 	@echo "Environment variables:"

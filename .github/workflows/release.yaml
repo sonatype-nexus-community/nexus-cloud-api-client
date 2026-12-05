@@ -166,8 +166,8 @@ jobs:
                   Do not open pull requests or issues against generated code here - use the generator repository.
 
                   - Cloud spec version: \`${SPEC_VERSION}\` (SHA256 \`${SPEC_SHA256}\`)
-                  - Versions are date based, \`v1.YYYYMM.PATCH\` (year and month of the release, then a counter for
-                    further releases in that month). See the generator repository's README for the full scheme.
+                  - Versions are date based, \`v1.YYYYWW.PATCH\` (ISO year and week of the release, then a counter for
+                    further releases in that week). See the generator repository's README for the full scheme.
                   - For on-premises Nexus Repository use [nexus-repo-api-client-go](https://github.com/sonatype-nexus-community/nexus-repo-api-client-go).
                   EOF
 

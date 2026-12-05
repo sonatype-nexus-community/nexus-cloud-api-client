@@ -78,7 +78,7 @@ Run `make <target>` from the repository root:
 | `verify` | Run verification tests against the generated client |
 | `all` | Run `spec`, `generate`, and `verify` in sequence |
 | `clean` | Remove generated outputs (`out/`, `spec/openapi.yaml`) |
-| `bump-version` | Set the next date-based `VERSION` (`1.YYYYMM.PATCH`) |
+| `bump-version` | Set the next date-based `VERSION` (`1.YYYYWW.PATCH`) |
 
 ### Manual Generation
 
@@ -158,7 +158,7 @@ For pipeline fixes, documentation updates, or regeneration without spec changes:
 ./scripts/bump-version.sh
 ```
 
-This sets the next date-based version (`1.YYYYMM.PATCH`) in the `VERSION` file. Merge to `main` triggers the release workflow.
+This sets the next date-based version (`1.YYYYWW.PATCH`) in the `VERSION` file. Merge to `main` triggers the release workflow.
 
 ### Human-Triggered Release
 
