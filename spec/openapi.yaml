@@ -4155,12 +4155,6 @@ components:
       type: object
     NugetAttributes:
       properties:
-        allowAnonymousSymbolAccess:
-          description: Allow unauthenticated access to the symbol server (required
-            for debugger integration)
-          example: true
-          nullable: true
-          type: boolean
         nugetVersion:
           description: Nuget protocol version
           enum:
@@ -19040,7 +19034,7 @@ paths:
       tags:
       - Trash
     get:
-      operationId: getTrash_2
+      operationId: getTrashByIdentifier
       parameters:
       - in: path
         name: entityType
