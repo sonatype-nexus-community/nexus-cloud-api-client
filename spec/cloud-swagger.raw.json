@@ -5001,12 +5001,6 @@
       },
       "NugetAttributes": {
         "properties": {
-          "allowAnonymousSymbolAccess": {
-            "description": "Allow unauthenticated access to the symbol server (required for debugger integration)",
-            "example": true,
-            "nullable": true,
-            "type": "boolean"
-          },
           "nugetVersion": {
             "description": "Nuget protocol version",
             "enum": [
@@ -11328,7 +11322,8 @@
                   "$ref": "#/components/schemas/AnsibleGalaxyGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -11440,7 +11435,8 @@
                   "$ref": "#/components/schemas/AnsibleGalaxyHostedApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -11552,7 +11548,8 @@
                   "$ref": "#/components/schemas/AnsibleGalaxyProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -11877,7 +11874,8 @@
                   "$ref": "#/components/schemas/CargoGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -12082,7 +12080,8 @@
                   "$ref": "#/components/schemas/CargoProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -12917,7 +12916,8 @@
                   "$ref": "#/components/schemas/SimpleApiGroupRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -13231,7 +13231,8 @@
                   "$ref": "#/components/schemas/DockerGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -13336,7 +13337,8 @@
                   "$ref": "#/components/schemas/DockerHostedApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -13441,7 +13443,8 @@
                   "$ref": "#/components/schemas/DockerProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -13973,7 +13976,8 @@
                   "$ref": "#/components/schemas/HelmGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -14699,7 +14703,8 @@
                   "$ref": "#/components/schemas/SimpleApiGroupDeployRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -14904,7 +14909,8 @@
                   "$ref": "#/components/schemas/NpmProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -15212,7 +15218,8 @@
                   "$ref": "#/components/schemas/NugetProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -16253,7 +16260,8 @@
                   "$ref": "#/components/schemas/PyPiProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17296,7 +17304,8 @@
                   "$ref": "#/components/schemas/SwiftGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17501,7 +17510,8 @@
                   "$ref": "#/components/schemas/SwiftProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17603,7 +17613,8 @@
                   "$ref": "#/components/schemas/TerraformGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17705,7 +17716,8 @@
                   "$ref": "#/components/schemas/TerraformHostedApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17812,7 +17824,8 @@
                   "$ref": "#/components/schemas/TerraformProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -18022,7 +18035,8 @@
                   "$ref": "#/components/schemas/YumHostedApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -27129,7 +27143,7 @@
         ]
       },
       "get": {
-        "operationId": "getTrash",
+        "operationId": "getTrashByIdentifier",
         "parameters": [
           {
             "in": "path",
