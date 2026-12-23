@@ -605,7 +605,8 @@ components:
           type: boolean
         repository:
           description: The name of the repository this privilege will grant access
-            to (or * for all).
+            to (or * for all). A repository content selector privilege may also use
+            *-{format} (e.g. *-npm) to grant access to all repositories of one format.
           minLength: 1
           type: string
         type:
@@ -658,7 +659,8 @@ components:
           type: string
         repository:
           description: The name of the repository this privilege will grant access
-            to (or * for all).
+            to (or * for all). A repository content selector privilege may also use
+            *-{format} (e.g. *-npm) to grant access to all repositories of one format.
           minLength: 1
           type: string
       required:
@@ -715,7 +717,8 @@ components:
           type: boolean
         repository:
           description: The name of the repository this privilege will grant access
-            to (or * for all).
+            to (or * for all). A repository content selector privilege may also use
+            *-{format} (e.g. *-npm) to grant access to all repositories of one format.
           minLength: 1
           type: string
         type:
@@ -774,7 +777,8 @@ components:
           type: string
         repository:
           description: The name of the repository this privilege will grant access
-            to (or * for all).
+            to (or * for all). A repository content selector privilege may also use
+            *-{format} (e.g. *-npm) to grant access to all repositories of one format.
           minLength: 1
           type: string
       required:
@@ -827,7 +831,8 @@ components:
           type: boolean
         repository:
           description: The name of the repository this privilege will grant access
-            to (or * for all).
+            to (or * for all). A repository content selector privilege may also use
+            *-{format} (e.g. *-npm) to grant access to all repositories of one format.
           minLength: 1
           type: string
         type:
@@ -880,7 +885,8 @@ components:
           type: string
         repository:
           description: The name of the repository this privilege will grant access
-            to (or * for all).
+            to (or * for all). A repository content selector privilege may also use
+            *-{format} (e.g. *-npm) to grant access to all repositories of one format.
           minLength: 1
           type: string
       required:
@@ -1257,8 +1263,9 @@ components:
     AptSigningRepositoriesAttributes:
       properties:
         keypair:
-          description: PGP signing key pair (armored private key e.g. gpg --export-secret-key
-            --armor)
+          description: 'PGP signing key pair (armored private key e.g. gpg --export-secret-key
+            --armor). Write-only: accepted on create/update but never returned in
+            GET responses.'
           type: string
         passphrase:
           description: Passphrase to access PGP signing key
@@ -1681,14 +1688,18 @@ components:
             asset name matching the following regular expression pattern:)
           type: string
         criteriaLastBlobUpdated:
-          description: "component age (Components published over \u201Cx\u201D days
-            ago (e.g 1-999))"
+          description: component age (Components published over "x" days ago (e.g
+            1-24855))
           format: int64
+          maximum: 24855
+          minimum: 1
           type: integer
         criteriaLastDownloaded:
-          description: "component usage (Components downloaded in \u201Cx\u201D amount
-            of days (e.g 1-999))"
+          description: component usage (Components downloaded in "x" amount of days
+            (e.g 1-24855))
           format: int64
+          maximum: 24855
+          minimum: 1
           type: integer
         criteriaReleaseType:
           description: release type (Remove components that are of the following release
@@ -1704,12 +1715,14 @@ components:
           type: string
         name:
           description: policy name
-          maxLength: 255
+          maxLength: 200
           minLength: 0
           pattern: ^[a-zA-Z0-9\-]{1}[a-zA-Z0-9_\-\.]*$
           type: string
         notes:
           description: description
+          maxLength: 400
+          minLength: 0
           type: string
         repositories:
           description: Repositories to attach this policy to. When provided on update,
@@ -2331,6 +2344,12 @@ components:
       required:
       - expression
       type: object
+    CountResponse:
+      properties:
+        count:
+          format: int32
+          type: integer
+      type: object
     CurrentIpXO:
       description: The caller's IP address and whether it is permitted by the IP Allow
         List
@@ -2615,6 +2634,13 @@ components:
           nullable: true
           type: string
           writeOnly: true
+      type: object
+    EntityId:
+      properties:
+        value:
+          type: string
+      required:
+      - value
       type: object
     EntityRefXo:
       description: The privilege in the permission chain
@@ -4155,12 +4181,6 @@ components:
       type: object
     NugetAttributes:
       properties:
-        allowAnonymousSymbolAccess:
-          description: Allow unauthenticated access to the symbol server (required
-            for debugger integration)
-          example: true
-          nullable: true
-          type: boolean
         nugetVersion:
           description: Nuget protocol version
           enum:
@@ -5070,6 +5090,12 @@ components:
       type: object
     PyPiProxyAttributes:
       properties:
+        indexPath:
+          deprecated: true
+          description: Deprecated alias of suffix, returned with the same value. Use
+            suffix instead. When a request carries both, a non-empty suffix wins.
+          example: /simple
+          type: string
         removeQuarantinedVersions:
           deprecated: true
           description: Deprecated legacy PCCS toggle. On responses this is derived
@@ -5101,7 +5127,7 @@ components:
     PypiGroupRepositoryApiRequest:
       properties:
         group:
-          $ref: '#/components/schemas/GroupDeployAttributes'
+          $ref: '#/components/schemas/GroupAttributes'
         name:
           description: A unique identifier for this repository
           example: internal
@@ -5591,6 +5617,48 @@ components:
           format: int32
           nullable: true
           type: integer
+      type: object
+    RepositoryEvaluationJobData:
+      properties:
+        assetId:
+          type: string
+        assetPath:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          $ref: '#/components/schemas/EntityId'
+        iqComponentId:
+          nullable: true
+          type: string
+        policyEvaluationStage:
+          nullable: true
+          type: string
+        repositoryId:
+          $ref: '#/components/schemas/EntityId'
+        repositoryName:
+          nullable: true
+          type: string
+        retryCount:
+          format: int32
+          type: integer
+        scanResultPath:
+          nullable: true
+          type: string
+        status:
+          type: string
+        updatedAt:
+          format: date-time
+          nullable: true
+          type: string
+      required:
+      - assetId
+      - assetPath
+      - createdAt
+      - id
+      - repositoryId
+      - status
       type: object
     RepositoryEvaluationSettingsXO:
       description: Repository evaluation settings
@@ -6344,6 +6412,11 @@ components:
           description: The last run start time (ISO 8601 format)
           format: date-time
           type: string
+        lastRunDuration:
+          description: The duration of the last run in milliseconds
+          example: 1500
+          format: int64
+          type: integer
         lastRunResult:
           description: The result of the last run
           example: OK
@@ -6967,14 +7040,12 @@ components:
       properties:
         keypair:
           description: PGP signing key pair (armored private key e.g. gpg --export-secret-key
-            --armor)
-          minLength: 1
+            --armor). On update, leave it out to keep the stored key and send an empty
+            value to remove it.
           type: string
         passphrase:
           description: Passphrase to access PGP signing key
           type: string
-      required:
-      - keypair
       type: object
   securitySchemes:
     BasicAuth:
@@ -7643,8 +7714,14 @@ paths:
       responses:
         '403':
           description: Insufficient permissions to upload a component
+        '413':
+          description: The upload goes over a documented limit. The message names
+            the limit and the setting that changes it
         '422':
           description: Parameter 'repository' is required
+        '507':
+          description: The file blob store has no space left. The message says how
+            to free space
       summary: Upload a single component
       tags:
       - components
@@ -8145,6 +8222,9 @@ paths:
             request is rejected and nothing is changed)
         '403':
           description: Insufficient permissions to update repository monitoring
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
         '500':
           content:
             application/json:
@@ -8169,6 +8249,9 @@ paths:
           description: Global evaluation settings retrieved successfully
         '403':
           description: Insufficient permissions to read global evaluation settings
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
       summary: Get global evaluation settings
       tags:
       - Hosted Repository Evaluation
@@ -8191,6 +8274,9 @@ paths:
           description: Invalid input
         '403':
           description: Insufficient permissions
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
         '409':
           description: "Settings not yet initialised \u2014 use PUT first"
       summary: Update global evaluation settings
@@ -8224,6 +8310,9 @@ paths:
             in failed, keyed by repository id; nothing is changed)
         '403':
           description: Insufficient permissions to update global evaluation settings
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
         '500':
           content:
             application/json:
@@ -8267,6 +8356,9 @@ paths:
             in the body of a 200 response (success=false, errorCode=400).
         '403':
           description: Insufficient permissions to update global evaluation settings
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
         '500':
           content:
             application/json:
@@ -8322,8 +8414,13 @@ paths:
       responses:
         '200':
           content:
-            application/json: {}
-          description: successful operation
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+          description: Total number of evaluation jobs
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
       summary: Get total count of evaluation jobs
       tags:
       - Hosted Repository Evaluation Jobs
@@ -8333,8 +8430,15 @@ paths:
       responses:
         '200':
           content:
-            application/json: {}
-          description: successful operation
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/RepositoryEvaluationJobData'
+                type: array
+          description: Queued evaluation jobs
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
       summary: Get all queued evaluation jobs
       tags:
       - Hosted Repository Evaluation Jobs
@@ -12443,7 +12547,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RawProxyApiRepository'
-          description: successful operation
+          description: Success
+        '401':
+          description: Authentication required
+        '403':
+          description: Insufficient permissions
+        '404':
+          description: Repository not found
       summary: Get repository
       tags:
       - Repository Management
@@ -13396,6 +13506,9 @@ paths:
           description: Insufficient permissions to access repository
         '404':
           description: Repository not found
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
       summary: Get evaluation settings for a repository
       tags:
       - Hosted Repository Evaluation
@@ -13425,6 +13538,9 @@ paths:
           description: Insufficient permissions to modify repository
         '404':
           description: Repository not found
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
       summary: Update evaluation settings for a repository
       tags:
       - Hosted Repository Evaluation
@@ -13573,7 +13689,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RepositoryDashboardResponse'
-          description: successful operation
+          description: Repository dashboard page
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
       tags:
       - REPOSITORY_DASHBOARD
   /v1/repository-dashboard/formats:
@@ -13587,7 +13706,10 @@ paths:
                 items:
                   type: string
                 type: array
-          description: successful operation
+          description: Distinct repository formats
+        '405':
+          description: Hosted Repository Evaluation requires an external PostgreSQL
+            database
       tags:
       - REPOSITORY_DASHBOARD
   /v1/repositorySettings:
@@ -15181,8 +15303,11 @@ paths:
       - Search
   /v1/search/suggest:
     get:
-      description: Returns lightweight component suggestions matching the query. Optimized
-        for fast typeahead with minimal response payload.
+      description: Returns lightweight component suggestions matching the query, one
+        per component (format, group and name) showing its newest version, ordered
+        by group and then name. Only the 500 matching versions with the newest version
+        numbers are considered, so a component whose versions are all older than those
+        may not be suggested. Optimized for fast typeahead with minimal response payload.
       operationId: listSearchSuggest
       parameters:
       - description: Search query (minimum 2 characters)
@@ -19040,7 +19165,7 @@ paths:
       tags:
       - Trash
     get:
-      operationId: getTrash_2
+      operationId: getTrashByIdentifier
       parameters:
       - in: path
         name: entityType
