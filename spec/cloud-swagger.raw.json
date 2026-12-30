@@ -789,7 +789,7 @@
             "type": "boolean"
           },
           "repository": {
-            "description": "The name of the repository this privilege will grant access to (or * for all).",
+            "description": "The name of the repository this privilege will grant access to (or * for all). A repository content selector privilege may also use *-{format} (e.g. *-npm) to grant access to all repositories of one format.",
             "minLength": 1,
             "type": "string"
           },
@@ -845,7 +845,7 @@
             "type": "string"
           },
           "repository": {
-            "description": "The name of the repository this privilege will grant access to (or * for all).",
+            "description": "The name of the repository this privilege will grant access to (or * for all). A repository content selector privilege may also use *-{format} (e.g. *-npm) to grant access to all repositories of one format.",
             "minLength": 1,
             "type": "string"
           }
@@ -906,7 +906,7 @@
             "type": "boolean"
           },
           "repository": {
-            "description": "The name of the repository this privilege will grant access to (or * for all).",
+            "description": "The name of the repository this privilege will grant access to (or * for all). A repository content selector privilege may also use *-{format} (e.g. *-npm) to grant access to all repositories of one format.",
             "minLength": 1,
             "type": "string"
           },
@@ -968,7 +968,7 @@
             "type": "string"
           },
           "repository": {
-            "description": "The name of the repository this privilege will grant access to (or * for all).",
+            "description": "The name of the repository this privilege will grant access to (or * for all). A repository content selector privilege may also use *-{format} (e.g. *-npm) to grant access to all repositories of one format.",
             "minLength": 1,
             "type": "string"
           }
@@ -1025,7 +1025,7 @@
             "type": "boolean"
           },
           "repository": {
-            "description": "The name of the repository this privilege will grant access to (or * for all).",
+            "description": "The name of the repository this privilege will grant access to (or * for all). A repository content selector privilege may also use *-{format} (e.g. *-npm) to grant access to all repositories of one format.",
             "minLength": 1,
             "type": "string"
           },
@@ -1081,7 +1081,7 @@
             "type": "string"
           },
           "repository": {
-            "description": "The name of the repository this privilege will grant access to (or * for all).",
+            "description": "The name of the repository this privilege will grant access to (or * for all). A repository content selector privilege may also use *-{format} (e.g. *-npm) to grant access to all repositories of one format.",
             "minLength": 1,
             "type": "string"
           }
@@ -1408,7 +1408,7 @@
       "AptSigningRepositoriesAttributes": {
         "properties": {
           "keypair": {
-            "description": "PGP signing key pair (armored private key e.g. gpg --export-secret-key --armor)",
+            "description": "PGP signing key pair (armored private key e.g. gpg --export-secret-key --armor). Write-only: accepted on create/update but never returned in GET responses.",
             "type": "string"
           },
           "passphrase": {
@@ -2048,13 +2048,17 @@
             "type": "string"
           },
           "criteriaLastBlobUpdated": {
-            "description": "component age (Components published over \u201cx\u201d days ago (e.g 1-999))",
+            "description": "component age (Components published over \"x\" days ago (e.g 1-24855))",
             "format": "int64",
+            "maximum": 24855,
+            "minimum": 1,
             "type": "integer"
           },
           "criteriaLastDownloaded": {
-            "description": "component usage (Components downloaded in \u201cx\u201d amount of days (e.g 1-999))",
+            "description": "component usage (Components downloaded in \"x\" amount of days (e.g 1-24855))",
             "format": "int64",
+            "maximum": 24855,
+            "minimum": 1,
             "type": "integer"
           },
           "criteriaReleaseType": {
@@ -2073,13 +2077,15 @@
           },
           "name": {
             "description": "policy name",
-            "maxLength": 255,
+            "maxLength": 200,
             "minLength": 0,
             "pattern": "^[a-zA-Z0-9\\-]{1}[a-zA-Z0-9_\\-\\.]*$",
             "type": "string"
           },
           "notes": {
             "description": "description",
+            "maxLength": 400,
+            "minLength": 0,
             "type": "string"
           },
           "repositories": {
@@ -2693,6 +2699,15 @@
         ],
         "type": "object"
       },
+      "CountResponse": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CurrentIpXO": {
         "description": "The caller's IP address and whether it is permitted by the IP Allow List",
         "properties": {
@@ -3163,6 +3178,17 @@
             "writeOnly": true
           }
         },
+        "type": "object"
+      },
+      "EntityId": {
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
         "type": "object"
       },
       "EntityRefXo": {
@@ -5001,12 +5027,6 @@
       },
       "NugetAttributes": {
         "properties": {
-          "allowAnonymousSymbolAccess": {
-            "description": "Allow unauthenticated access to the symbol server (required for debugger integration)",
-            "example": true,
-            "nullable": true,
-            "type": "boolean"
-          },
           "nugetVersion": {
             "description": "Nuget protocol version",
             "enum": [
@@ -6036,6 +6056,12 @@
       },
       "PyPiProxyAttributes": {
         "properties": {
+          "indexPath": {
+            "deprecated": true,
+            "description": "Deprecated alias of suffix, returned with the same value. Use suffix instead. When a request carries both, a non-empty suffix wins.",
+            "example": "/simple",
+            "type": "string"
+          },
           "removeQuarantinedVersions": {
             "deprecated": true,
             "description": "Deprecated legacy PCCS toggle. On responses this is derived from firewall.mode (true when PCCS). Use firewall.mode instead.",
@@ -6052,7 +6078,7 @@
       "PypiGroupRepositoryApiRequest": {
         "properties": {
           "group": {
-            "$ref": "#/components/schemas/GroupDeployAttributes"
+            "$ref": "#/components/schemas/GroupAttributes"
           },
           "name": {
             "description": "A unique identifier for this repository",
@@ -6272,6 +6298,58 @@
       "RawAttributes": {
         "type": "object"
       },
+      "RawGroupApiRepository": {
+        "properties": {
+          "format": {
+            "description": "Component format held in this repository",
+            "example": "raw",
+            "minLength": 1,
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/GroupAttributes"
+          },
+          "name": {
+            "description": "A unique identifier for this repository",
+            "example": "internal",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9\\-]{1}[a-zA-Z0-9_\\-\\.]*$",
+            "type": "string"
+          },
+          "online": {
+            "description": "Whether this repository accepts incoming requests",
+            "example": true,
+            "type": "boolean"
+          },
+          "raw": {
+            "$ref": "#/components/schemas/RawAttributes"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageAttributes"
+          },
+          "type": {
+            "description": "Controls if deployments of and updates to artifacts are allowed",
+            "example": "group",
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "description": "URL to the repository",
+            "example": "http://localhost:8081/repository/raw-example",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "group",
+          "name",
+          "online",
+          "raw",
+          "storage",
+          "type"
+        ],
+        "type": "object"
+      },
       "RawGroupRepositoryApiRequest": {
         "properties": {
           "group": {
@@ -6335,6 +6413,79 @@
           "name",
           "online",
           "storage"
+        ],
+        "type": "object"
+      },
+      "RawProxyApiRepository": {
+        "properties": {
+          "cleanup": {
+            "$ref": "#/components/schemas/CleanupPolicyAttributes"
+          },
+          "firewall": {
+            "$ref": "#/components/schemas/FirewallAttributes"
+          },
+          "format": {
+            "description": "Component format held in this repository",
+            "example": "raw",
+            "minLength": 1,
+            "type": "string"
+          },
+          "httpClient": {
+            "$ref": "#/components/schemas/HttpClientAttributes"
+          },
+          "name": {
+            "description": "A unique identifier for this repository",
+            "example": "internal",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9\\-]{1}[a-zA-Z0-9_\\-\\.]*$",
+            "type": "string"
+          },
+          "negativeCache": {
+            "$ref": "#/components/schemas/NegativeCacheAttributes"
+          },
+          "online": {
+            "description": "Whether this repository accepts incoming requests",
+            "example": true,
+            "type": "boolean"
+          },
+          "proxy": {
+            "$ref": "#/components/schemas/ProxyAttributes"
+          },
+          "raw": {
+            "$ref": "#/components/schemas/RawAttributes"
+          },
+          "replication": {
+            "$ref": "#/components/schemas/ReplicationAttributes"
+          },
+          "routingRuleName": {
+            "description": "The name of the routing rule assigned to this repository",
+            "type": "string"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageAttributes"
+          },
+          "type": {
+            "description": "Controls if deployments of and updates to artifacts are allowed",
+            "example": "proxy",
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "description": "URL to the repository",
+            "example": "http://localhost:8081/repository/raw-example",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "httpClient",
+          "name",
+          "negativeCache",
+          "online",
+          "proxy",
+          "raw",
+          "storage",
+          "type"
         ],
         "type": "object"
       },
@@ -6556,6 +6707,63 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "RepositoryEvaluationJobData": {
+        "properties": {
+          "assetId": {
+            "type": "string"
+          },
+          "assetPath": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "iqComponentId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "policyEvaluationStage": {
+            "nullable": true,
+            "type": "string"
+          },
+          "repositoryId": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "repositoryName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "retryCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "scanResultPath": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "assetId",
+          "assetPath",
+          "createdAt",
+          "id",
+          "repositoryId",
+          "status"
+        ],
         "type": "object"
       },
       "RepositoryEvaluationSettingsXO": {
@@ -7527,6 +7735,12 @@
             "format": "date-time",
             "type": "string"
           },
+          "lastRunDuration": {
+            "description": "The duration of the last run in milliseconds",
+            "example": 1500,
+            "format": "int64",
+            "type": "integer"
+          },
           "lastRunResult": {
             "description": "The result of the last run",
             "example": "OK",
@@ -8460,8 +8674,7 @@
       "YumSigningRepositoriesAttributes": {
         "properties": {
           "keypair": {
-            "description": "PGP signing key pair (armored private key e.g. gpg --export-secret-key --armor)",
-            "minLength": 1,
+            "description": "PGP signing key pair (armored private key e.g. gpg --export-secret-key --armor). On update, leave it out to keep the stored key and send an empty value to remove it.",
             "type": "string"
           },
           "passphrase": {
@@ -8469,9 +8682,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "keypair"
-        ],
         "type": "object"
       }
     }
@@ -9398,8 +9608,14 @@
           "403": {
             "description": "Insufficient permissions to upload a component"
           },
+          "413": {
+            "description": "The upload goes over a documented limit. The message names the limit and the setting that changes it"
+          },
           "422": {
             "description": "Parameter 'repository' is required"
+          },
+          "507": {
+            "description": "The file blob store has no space left. The message says how to free space"
           }
         },
         "summary": "Upload a single component",
@@ -10155,6 +10371,9 @@
           "403": {
             "description": "Insufficient permissions to update repository monitoring"
           },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -10188,6 +10407,9 @@
           },
           "403": {
             "description": "Insufficient permissions to read global evaluation settings"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           }
         },
         "summary": "Get global evaluation settings",
@@ -10223,6 +10445,9 @@
           },
           "403": {
             "description": "Insufficient permissions"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           },
           "409": {
             "description": "Settings not yet initialised \u2014 use PUT first"
@@ -10270,6 +10495,9 @@
           },
           "403": {
             "description": "Insufficient permissions to update global evaluation settings"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           },
           "500": {
             "content": {
@@ -10322,6 +10550,9 @@
           },
           "403": {
             "description": "Insufficient permissions to update global evaluation settings"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           },
           "500": {
             "content": {
@@ -10402,9 +10633,16 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountResponse"
+                }
+              }
             },
-            "description": "successful operation"
+            "description": "Total number of evaluation jobs"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           }
         },
         "summary": "Get total count of evaluation jobs",
@@ -10419,9 +10657,19 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryEvaluationJobData"
+                  },
+                  "type": "array"
+                }
+              }
             },
-            "description": "successful operation"
+            "description": "Queued evaluation jobs"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           }
         },
         "summary": "Get all queued evaluation jobs",
@@ -11328,7 +11576,8 @@
                   "$ref": "#/components/schemas/AnsibleGalaxyGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -11440,7 +11689,8 @@
                   "$ref": "#/components/schemas/AnsibleGalaxyHostedApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -11552,7 +11802,8 @@
                   "$ref": "#/components/schemas/AnsibleGalaxyProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -11877,7 +12128,8 @@
                   "$ref": "#/components/schemas/CargoGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -12082,7 +12334,8 @@
                   "$ref": "#/components/schemas/CargoProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -12917,7 +13170,8 @@
                   "$ref": "#/components/schemas/SimpleApiGroupRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -13231,7 +13485,8 @@
                   "$ref": "#/components/schemas/DockerGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -13336,7 +13591,8 @@
                   "$ref": "#/components/schemas/DockerHostedApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -13441,7 +13697,8 @@
                   "$ref": "#/components/schemas/DockerProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -13973,7 +14230,8 @@
                   "$ref": "#/components/schemas/HelmGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -14699,7 +14957,8 @@
                   "$ref": "#/components/schemas/SimpleApiGroupDeployRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -14904,7 +15163,8 @@
                   "$ref": "#/components/schemas/NpmProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -15212,7 +15472,8 @@
                   "$ref": "#/components/schemas/NugetProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -16044,7 +16305,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SimpleApiGroupDeployRepository"
+                  "$ref": "#/components/schemas/SimpleApiGroupRepository"
                 }
               }
             },
@@ -16253,7 +16514,8 @@
                   "$ref": "#/components/schemas/PyPiProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -16670,6 +16932,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RawGroupApiRepository"
+                }
+              }
+            },
             "description": "Success"
           },
           "401": {
@@ -16881,11 +17150,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AbstractApiRepository"
+                  "$ref": "#/components/schemas/RawProxyApiRepository"
                 }
               }
             },
-            "description": "successful operation"
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Repository not found"
           }
         },
         "summary": "Get repository",
@@ -17296,7 +17574,8 @@
                   "$ref": "#/components/schemas/SwiftGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17501,7 +17780,8 @@
                   "$ref": "#/components/schemas/SwiftProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17603,7 +17883,8 @@
                   "$ref": "#/components/schemas/TerraformGroupApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17705,7 +17986,8 @@
                   "$ref": "#/components/schemas/TerraformHostedApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -17812,7 +18094,8 @@
                   "$ref": "#/components/schemas/TerraformProxyApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -18022,7 +18305,8 @@
                   "$ref": "#/components/schemas/YumHostedApiRepository"
                 }
               }
-            }
+            },
+            "description": "successful operation"
           }
         },
         "summary": "Get repository",
@@ -18375,6 +18659,9 @@
           },
           "404": {
             "description": "Repository not found"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           }
         },
         "summary": "Get evaluation settings for a repository",
@@ -18418,6 +18705,9 @@
           },
           "404": {
             "description": "Repository not found"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           }
         },
         "summary": "Update evaluation settings for a repository",
@@ -18646,7 +18936,10 @@
                 }
               }
             },
-            "description": "successful operation"
+            "description": "Repository dashboard page"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           }
         },
         "tags": [
@@ -18669,7 +18962,10 @@
                 }
               }
             },
-            "description": "successful operation"
+            "description": "Distinct repository formats"
+          },
+          "405": {
+            "description": "Hosted Repository Evaluation requires an external PostgreSQL database"
           }
         },
         "tags": [
@@ -21137,7 +21433,7 @@
     },
     "/v1/search/suggest": {
       "get": {
-        "description": "Returns lightweight component suggestions matching the query. Optimized for fast typeahead with minimal response payload.",
+        "description": "Returns lightweight component suggestions matching the query, one per component (format, group and name) showing its newest version, ordered by group and then name. Only the 500 matching versions with the newest version numbers are considered, so a component whose versions are all older than those may not be suggested. Optimized for fast typeahead with minimal response payload.",
         "operationId": "listSearchSuggest",
         "parameters": [
           {
@@ -27129,7 +27425,7 @@
         ]
       },
       "get": {
-        "operationId": "getTrash",
+        "operationId": "getTrashByIdentifier",
         "parameters": [
           {
             "in": "path",
